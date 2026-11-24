@@ -1,61 +1,66 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
+
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
+using PaymentGateway.Api.Application.Interfaces;
 using PaymentGateway.Api.Controllers;
+using PaymentGateway.Api.Domain;
 using PaymentGateway.Api.Models.Responses;
-using PaymentGateway.Api.Services;
 using Xunit;
 
 namespace PaymentGateway.Api.Tests;
 
 public class PaymentsControllerTests
 {
-    private readonly Random _random = new();
-    
     [Fact]
-    public async Task RetrievesAPaymentSuccessfully()
+    public async Task RetrievesAnExistingPayment()
     {
         // Arrange
-        var payment = new PostPaymentResponse
+        using var application = new WebApplicationFactory<PaymentsController>();
+        using var client = application.CreateClient();
+        var payment = new Payment
         {
             Id = Guid.NewGuid(),
-            ExpiryYear = _random.Next(2023, 2030),
-            ExpiryMonth = _random.Next(1, 12),
-            Amount = _random.Next(1, 10000),
-            CardNumberLastFour = _random.Next(1111, 9999),
-            Currency = "GBP"
+            Status = PaymentStatus.Authorized,
+            CardNumberLastFour = "0123",
+            ExpiryMonth = 4,
+            ExpiryYear = 2031,
+            Currency = "GBP",
+            Amount = 100
         };
 
-        var paymentsRepository = new PaymentsRepository();
-        paymentsRepository.Add(payment);
-
-        var webApplicationFactory = new WebApplicationFactory<PaymentsController>();
-        var client = webApplicationFactory.WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services => ((ServiceCollection)services)
-                .AddSingleton(paymentsRepository)))
-            .CreateClient();
+        var repository = application.Services.GetRequiredService<IPaymentsRepository>();
+        repository.Add(payment);
 
         // Act
-        var response = await client.GetAsync($"/api/Payments/{payment.Id}");
-        var paymentResponse = await response.Content.ReadFromJsonAsync<PostPaymentResponse>();
-        
+        using var response = await client.GetAsync($"/api/payments/{payment.Id}");
+        var body = await response.Content.ReadFromJsonAsync<PaymentResponse>();
+
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.NotNull(paymentResponse);
+        var actual = Assert.IsType<PaymentResponse>(body);
+        Assert.Equal(payment.Id, actual.Id);
+        Assert.Equal(payment.Status, actual.Status);
+        Assert.Equal(payment.CardNumberLastFour, actual.CardNumberLastFour);
+        Assert.Equal(payment.ExpiryMonth, actual.ExpiryMonth);
+        Assert.Equal(payment.ExpiryYear, actual.ExpiryYear);
+        Assert.Equal(payment.Currency, actual.Currency);
+        Assert.Equal(payment.Amount, actual.Amount);
     }
 
     [Fact]
-    public async Task Returns404IfPaymentNotFound()
+    public async Task ReturnsNotFoundForAnUnknownPayment()
     {
         // Arrange
-        var webApplicationFactory = new WebApplicationFactory<PaymentsController>();
-        var client = webApplicationFactory.CreateClient();
-        
+        using var application = new WebApplicationFactory<PaymentsController>();
+        using var client = application.CreateClient();
+        var unknownId = Guid.NewGuid();
+
         // Act
-        var response = await client.GetAsync($"/api/Payments/{Guid.NewGuid()}");
-        
+        using var response = await client.GetAsync($"/api/payments/{unknownId}");
+
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

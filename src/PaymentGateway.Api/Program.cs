@@ -1,7 +1,7 @@
 using PaymentGateway.Api.Application.Interfaces;
 using PaymentGateway.Api.Application.Services;
 using PaymentGateway.Api.Infrastructure.Bank;
-using PaymentGateway.Api.Services;
+using PaymentGateway.Api.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,7 +12,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddSingleton<PaymentsRepository>();
+builder.Services.AddSingleton<IPaymentsRepository, PaymentsRepository>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddHttpClient<IBankService, BankHttpService>(client =>
 {

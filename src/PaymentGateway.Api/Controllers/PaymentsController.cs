@@ -4,7 +4,6 @@ using PaymentGateway.Api.Application.Services;
 using PaymentGateway.Api.Extensions;
 using PaymentGateway.Api.Models.Requests;
 using PaymentGateway.Api.Models.Responses;
-using PaymentGateway.Api.Services;
 
 namespace PaymentGateway.Api.Controllers;
 
@@ -13,12 +12,10 @@ namespace PaymentGateway.Api.Controllers;
 public class PaymentsController : ControllerBase
 {
     private readonly PaymentService _paymentService;
-    private readonly PaymentsRepository _paymentsRepository;
 
-    public PaymentsController(PaymentService paymentService, PaymentsRepository paymentsRepository)
+    public PaymentsController(PaymentService paymentService)
     {
         _paymentService = paymentService;
-        _paymentsRepository = paymentsRepository;
     }
 
     [HttpPost]
@@ -32,14 +29,16 @@ public class PaymentsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public ActionResult<PostPaymentResponse> GetPayment(Guid id)
+    public ActionResult<PaymentResponse> GetPayment(Guid id)
     {
-        var payment = _paymentsRepository.Get(id);
+        var payment = _paymentService.GetPayment(id);
+
         if (payment is null)
         {
             return NotFound();
         }
 
-        return Ok(payment);
+        var response = payment.ToPaymentResponse();
+        return Ok(response);
     }
 }

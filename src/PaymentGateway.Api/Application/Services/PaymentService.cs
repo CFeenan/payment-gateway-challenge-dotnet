@@ -7,10 +7,12 @@ namespace PaymentGateway.Api.Application.Services;
 public class PaymentService
 {
     private readonly IBankService _bankService;
+    private readonly IPaymentsRepository _paymentsRepository;
 
-    public PaymentService(IBankService bankService)
+    public PaymentService(IBankService bankService, IPaymentsRepository paymentsRepository)
     {
         _bankService = bankService;
+        _paymentsRepository = paymentsRepository;
     }
 
     public async Task<Payment> ProcessPaymentAsync(PaymentDetails details, CancellationToken cancellationToken)
@@ -28,6 +30,12 @@ public class PaymentService
             Amount = details.Amount
         };
 
+        _paymentsRepository.Add(payment);
         return payment;
+    }
+
+    public Payment? GetPayment(Guid id)
+    {
+        return _paymentsRepository.Get(id);
     }
 }
