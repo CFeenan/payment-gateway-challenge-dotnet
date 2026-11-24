@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
+using PaymentGateway.Api.Application.Exceptions;
 using PaymentGateway.Api.Application.Services;
 using PaymentGateway.Api.Extensions;
 using PaymentGateway.Api.Models.Requests;
@@ -32,9 +33,20 @@ public class PaymentsController : ControllerBase
         }
 
         var details = request.ToPaymentDetails();
-        var payment = await _paymentService.ProcessPaymentAsync(details, cancellationToken);
-
-        return Ok(payment.ToPaymentResponse());
+        try
+        {
+            var payment = await _paymentService.ProcessPaymentAsync(details, cancellationToken);
+            var response = payment.ToPaymentResponse();
+            return Ok(response);
+        }
+        catch (BankUnavailableException)
+        {
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+        catch (InvalidBankResponseException)
+        {
+            return Problem(statusCode: StatusCodes.Status502BadGateway);
+        }
     }
 
     [HttpGet("{id:guid}")]

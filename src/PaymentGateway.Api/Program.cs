@@ -20,7 +20,9 @@ builder.Services.AddHttpClient<IBankService, BankHttpService>(client =>
         ?? throw new InvalidOperationException("Bank:BaseUrl must be configured.");
 
     client.BaseAddress = new Uri(baseUrl);
-});
+    client.Timeout = TimeSpan.FromSeconds(5);
+})
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
 var app = builder.Build();
 

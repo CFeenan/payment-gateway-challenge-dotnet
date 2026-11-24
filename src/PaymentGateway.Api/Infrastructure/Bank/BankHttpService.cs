@@ -1,5 +1,7 @@
+using System.Net;
 using System.Text.Json;
 
+using PaymentGateway.Api.Application.Exceptions;
 using PaymentGateway.Api.Application.Interfaces;
 using PaymentGateway.Api.Application.Models;
 using PaymentGateway.Api.Domain;
@@ -27,20 +29,40 @@ public sealed class BankHttpService : IBankService
             Cvv = details.Cvv
         };
 
-        using var response = await _httpClient.PostAsJsonAsync("payments", bankRequest, cancellationToken);
-        response.EnsureSuccessStatusCode();
-
-        var bankPayment = await response.Content.ReadFromJsonAsync<BankPaymentResponse>(cancellationToken);
-        if (bankPayment is null)
+        try
         {
-            throw new JsonException("The bank returned an empty payment response.");
-        }
+            using var response = await _httpClient.PostAsJsonAsync("payments", bankRequest, cancellationToken);
+            response.EnsureSuccessStatusCode();
 
-        if (bankPayment.Authorized)
+            var bankPayment = await response.Content.ReadFromJsonAsync<BankPaymentResponse>(cancellationToken);
+            if (bankPayment is null)
+            {
+                throw new JsonException("The bank returned an empty payment response.");
+            }
+
+            if (bankPayment.Authorized)
+            {
+                return PaymentStatus.Authorized;
+            }
+
+            return PaymentStatus.Declined;
+        }
+        catch (HttpRequestException exception)
         {
-            return PaymentStatus.Authorized;
-        }
+            if (exception.StatusCode is null || exception.StatusCode == HttpStatusCode.ServiceUnavailable)
+            {
+                throw new BankUnavailableException(exception);
+            }
 
-        return PaymentStatus.Declined;
+            throw new InvalidBankResponseException(exception);
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new BankUnavailableException(exception);
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidBankResponseException(exception);
+        }
     }
 }
