@@ -1,3 +1,6 @@
+using PaymentGateway.Api.Application.Interfaces;
+using PaymentGateway.Api.Application.Services;
+using PaymentGateway.Api.Infrastructure.Bank;
 using PaymentGateway.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +13,14 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddSingleton<PaymentsRepository>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddHttpClient<IBankService, BankHttpService>(client =>
+{
+    var baseUrl = builder.Configuration["Bank:BaseUrl"]
+        ?? throw new InvalidOperationException("Bank:BaseUrl must be configured.");
+
+    client.BaseAddress = new Uri(baseUrl);
+});
 
 var app = builder.Build();
 

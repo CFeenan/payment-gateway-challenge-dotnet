@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PaymentGateway.Api.Controllers;
 using PaymentGateway.Api.Models.Responses;
 using PaymentGateway.Api.Services;
+using Xunit;
 
 namespace PaymentGateway.Api.Tests;
 
