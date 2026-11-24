@@ -16,3 +16,11 @@ PaymentGateway.sln
 ```
 
 Feel free to change the structure of the solution, use a different test library etc.
+
+## Run locally
+
+```sh
+docker compose up -d
+dotnet test PaymentGateway.sln
+dotnet run --project src/PaymentGateway.Api
+```
