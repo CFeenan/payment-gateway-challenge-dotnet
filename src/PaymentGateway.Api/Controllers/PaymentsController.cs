@@ -4,6 +4,7 @@ using PaymentGateway.Api.Application.Services;
 using PaymentGateway.Api.Extensions;
 using PaymentGateway.Api.Models.Requests;
 using PaymentGateway.Api.Models.Responses;
+using PaymentGateway.Api.Validators;
 
 namespace PaymentGateway.Api.Controllers;
 
@@ -22,6 +23,14 @@ public class PaymentsController : ControllerBase
     public async Task<ActionResult<PaymentResponse>> ProcessPaymentAsync(
         PostPaymentRequest request, CancellationToken cancellationToken)
     {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var errors = PaymentRequestValidator.Validate(request, today);
+
+        if (errors.Count > 0)
+        {
+            return ValidationProblem(new ValidationProblemDetails(errors));
+        }
+
         var details = request.ToPaymentDetails();
         var payment = await _paymentService.ProcessPaymentAsync(details, cancellationToken);
 

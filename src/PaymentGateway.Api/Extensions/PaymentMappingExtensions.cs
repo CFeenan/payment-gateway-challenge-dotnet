@@ -15,7 +15,7 @@ public static class PaymentMappingExtensions
             ExpiryMonth = request.ExpiryMonth,
             ExpiryYear = request.ExpiryYear,
             Currency = request.Currency,
-            Amount = request.Amount,
+            Amount = request.Amount ?? throw new ArgumentException("Payment amount is required.", nameof(request)),
             Cvv = request.Cvv
         };
     }

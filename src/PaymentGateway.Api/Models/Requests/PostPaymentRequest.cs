@@ -1,3 +1,5 @@
+﻿using System.Text.Json.Serialization;
+
 namespace PaymentGateway.Api.Models.Requests;
 
 public class PostPaymentRequest
@@ -6,6 +8,9 @@ public class PostPaymentRequest
     public int ExpiryMonth { get; set; }
     public int ExpiryYear { get; set; }
     public string Currency { get; set; } = string.Empty;
-    public int Amount { get; set; }
+
+    [JsonNumberHandling(JsonNumberHandling.Strict)]
+    public int? Amount { get; set; }
+
     public string Cvv { get; set; } = string.Empty;
 }
