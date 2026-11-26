@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -11,98 +12,95 @@ using PaymentGateway.Api.Controllers.Models;
 using PaymentGateway.Api.Controllers;
 using PaymentGateway.Api.Domain;
 using PaymentGateway.Api.Http.Bank;
-using PaymentGateway.Api.Repositories;
 using PaymentGateway.Api.Tests.Stubs;
 using Xunit;
 
 namespace PaymentGateway.Api.Tests.Integration;
 
-public class PaymentsControllerTests
+public class PaymentsControllerTests : IDisposable
 {
-    [Fact]
-    public async Task RetrievesAnExistingPayment()
+    private readonly StubBankHandler _bank = new(HttpStatusCode.OK, """{"authorized":true}""");
+    private readonly WebApplicationFactory<PaymentsController> _app;
+    private readonly HttpClient _client;
+
+    public PaymentsControllerTests()
     {
-        // Arrange
-        using var application = new WebApplicationFactory<PaymentsController>();
-        using var client = application.CreateClient();
-        var payment = new Payment
-        {
-            Id = Guid.NewGuid(),
-            Status = PaymentStatus.Authorized,
-            FinalFourCardDigits = "0123",
-            ExpiryMonth = 4,
-            ExpiryYear = 2031,
-            Currency = "GBP",
-            Amount = 100
-        };
+        _app = CreateApplicationWithBank(_bank);
+        _client = _app.CreateClient();
+    }
 
-        var repository = application.Services.GetRequiredService<IPaymentsRepository>();
-        repository.Add(payment);
-
-        // Act
-        using var response = await client.GetAsync($"/api/payments/{payment.Id}");
-        var body = await response.Content.ReadFromJsonAsync<PaymentResponse>();
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var actual = Assert.IsType<PaymentResponse>(body);
-        Assert.Equal(payment.Id, actual.Id);
-        Assert.Equal(payment.Status, actual.Status);
-        Assert.Equal(payment.FinalFourCardDigits, actual.CardNumberLastFour);
-        Assert.Equal(payment.ExpiryMonth, actual.ExpiryMonth);
-        Assert.Equal(payment.ExpiryYear, actual.ExpiryYear);
-        Assert.Equal(payment.Currency, actual.Currency);
-        Assert.Equal(payment.Amount, actual.Amount);
+    public void Dispose()
+    {
+        _client.Dispose();
+        _app.Dispose();
     }
 
     [Fact]
-    public async Task ReturnsNotFoundForAnUnknownPayment()
+    public async Task GetPayment_ProcessedPayment_ReturnsPaymentDetails()
     {
         // Arrange
-        using var application = new WebApplicationFactory<PaymentsController>();
-        using var client = application.CreateClient();
+        var request = CreateValidRequest();
+        using var postResponse = await _client.PostAsJsonAsync("/api/payments", request);
+        Assert.Equal(HttpStatusCode.OK, postResponse.StatusCode);
+        var created = await ReadMaskedPayment(postResponse);
+        Assert.NotEqual(Guid.Empty, created.Id);
+
+        // Act
+        using var response = await _client.GetAsync($"/api/payments/{created.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var payment = await ReadMaskedPayment(response);
+        Assert.Equal(created.Id, payment.Id);
+        Assert.Equal(PaymentStatus.Authorized, payment.Status);
+        Assert.Equal("0123", payment.CardNumberLastFour);
+        Assert.Equal(request.ExpiryMonth, payment.ExpiryMonth);
+        Assert.Equal(request.ExpiryYear, payment.ExpiryYear);
+        Assert.Equal(request.Currency, payment.Currency);
+        Assert.Equal(request.Amount, payment.Amount);
+    }
+
+    [Fact]
+    public async Task GetPayment_UnknownId_ReturnsNotFound()
+    {
+        // Arrange
         var unknownId = Guid.NewGuid();
 
         // Act
-        using var response = await client.GetAsync($"/api/payments/{unknownId}");
+        using var response = await _client.GetAsync($"/api/payments/{unknownId}");
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]
-    public async Task RejectsInvalidPaymentsBeforeCallingTheBank()
+    public async Task ProcessPayment_InvalidCard_ReturnsBadRequest()
     {
         // Arrange
-        using var bank = new StubBankHandler(HttpStatusCode.ServiceUnavailable);
-        using var webApplicationFactory = CreateApplicationWithBank(bank);
-        using var client = webApplicationFactory.CreateClient();
         var request = CreateValidRequest();
         request.CardNumber = "123";
 
         // Act
-        using var response = await client.PostAsJsonAsync("/api/payments", request);
+        using var response = await _client.PostAsJsonAsync("/api/payments", request);
         var body = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = Assert.IsType<ValidationProblemDetails>(body);
         Assert.Contains("cardNumber", problem.Errors.Keys);
-        Assert.Equal(0, bank.RequestCount);
+        Assert.Equal(0, _bank.RequestCount);
     }
 
     [Theory]
     [InlineData("""{"amount":100.5}""")]
     [InlineData("""{"amount":"100"}""")]
-    public async Task RejectsAmountsThatAreNotJsonIntegers(string json)
+    public async Task ProcessPayment_InvalidAmountFormat_ReturnsBadRequest(string json)
     {
         // Arrange
-        using var webApplicationFactory = new WebApplicationFactory<PaymentsController>();
-        using var client = webApplicationFactory.CreateClient();
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
         // Act
-        using var response = await client.PostAsync("/api/payments", content);
+        using var response = await _client.PostAsync("/api/payments", content);
         var body = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
 
         // Assert
@@ -111,28 +109,13 @@ public class PaymentsControllerTests
         Assert.Contains("$.amount", problem.Errors.Keys);
     }
 
-    [Fact]
-    public async Task CallsTheBankOnceWhenItReturnsServiceUnavailable()
-    {
-        // Arrange
-        using var bank = new StubBankHandler(HttpStatusCode.ServiceUnavailable);
-        using var webApplicationFactory = CreateApplicationWithBank(bank);
-        using var client = webApplicationFactory.CreateClient();
-        var request = CreateValidRequest();
-
-        // Act
-        using var response = await client.PostAsJsonAsync("/api/payments", request);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Equal(1, bank.RequestCount);
-    }
-
     [Theory]
-    [InlineData(HttpStatusCode.OK, "{}")]
-    [InlineData(HttpStatusCode.OK, "invalid json")]
-    [InlineData(HttpStatusCode.BadRequest, "")]
-    public async Task ReturnsBadGatewayForAnUnexpectedBankResponse(HttpStatusCode bankStatus, string bankBody)
+    [InlineData(HttpStatusCode.ServiceUnavailable, "", HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.OK, "{}", HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.OK, "invalid json", HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.BadRequest, "", HttpStatusCode.BadGateway)]
+    public async Task ProcessPayment_BankError_ReturnsExpectedStatus(
+        HttpStatusCode bankStatus, string bankBody, HttpStatusCode expectedStatus)
     {
         // Arrange
         using var bank = new StubBankHandler(bankStatus, bankBody);
@@ -144,8 +127,16 @@ public class PaymentsControllerTests
         using var response = await client.PostAsJsonAsync("/api/payments", request);
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(expectedStatus, response.StatusCode);
         Assert.Equal(1, bank.RequestCount);
+    }
+
+    private static async Task<PaymentResponse> ReadMaskedPayment(HttpResponseMessage response)
+    {
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(json.TryGetProperty("cardNumber", out _));
+        Assert.False(json.TryGetProperty("cvv", out _));
+        return Assert.IsType<PaymentResponse>(json.Deserialize<PaymentResponse>(new JsonSerializerOptions(JsonSerializerDefaults.Web)));
     }
 
     private static WebApplicationFactory<PaymentsController> CreateApplicationWithBank(HttpMessageHandler bank)
