@@ -15,13 +15,33 @@ public class PaymentService : IPaymentService
         _paymentsRepository = paymentsRepository;
     }
 
-    public async Task<Payment> ProcessPaymentAsync(PaymentDetails details, CancellationToken cancellationToken)
+    public async Task<Payment> ProcessPaymentAsync(
+        PaymentDetails details, 
+        string? idempotencyKey,
+        CancellationToken cancellationToken)
     {
-        var status = await _bankHttpService.AuthorizeAsync(details, cancellationToken);
+        var paymentId = Guid.NewGuid();
+        
+        var reserved = _paymentsRepository.TryReservePaymentRequest(idempotencyKey, paymentId);
 
+        if (!reserved && idempotencyKey is not null)
+        {
+            var completedPayment = _paymentsRepository.FindPaymentByIdempotencyKey(idempotencyKey);
+
+            if (completedPayment is not null)
+            {
+                return completedPayment;
+            }
+
+            throw new PaymentInProgressException();
+        }
+
+        var status = await _bankHttpService.AuthorizeAsync(details, cancellationToken);
+        
         var payment = new Payment
         {
-            Id = Guid.NewGuid(),
+            Id = paymentId,
+            IdempotencyKey = idempotencyKey,
             Status = status,
             CardNumberLastFour = details.CardNumber[^4..],
             ExpiryMonth = details.ExpiryMonth,
@@ -36,6 +56,7 @@ public class PaymentService : IPaymentService
 
     public Payment? GetPayment(Guid id)
     {
-        return _paymentsRepository.Get(id);
+        return _paymentsRepository.GetPayment(id);
     }
 }
+

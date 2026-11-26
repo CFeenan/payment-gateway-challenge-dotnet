@@ -21,7 +21,9 @@ public class PaymentsController : ControllerBase
 
     [HttpPost]
     public async Task<ActionResult<PaymentResponse>> ProcessPaymentAsync(
-        PostPaymentRequest request, CancellationToken cancellationToken)
+        PostPaymentRequest request,
+        [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+        CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var errors = PaymentRequestValidator.Validate(request, today);
@@ -32,9 +34,10 @@ public class PaymentsController : ControllerBase
         }
 
         var details = request.ToPaymentDetails();
+
         try
         {
-            var payment = await _paymentService.ProcessPaymentAsync(details, cancellationToken);
+            var payment = await _paymentService.ProcessPaymentAsync(details, idempotencyKey, cancellationToken);
             var response = payment.ToPaymentResponse();
             return Ok(response);
         }
@@ -45,6 +48,10 @@ public class PaymentsController : ControllerBase
         catch (InvalidBankResponseException)
         {
             return Problem(statusCode: StatusCodes.Status502BadGateway);
+        }
+        catch (PaymentInProgressException)
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict);
         }
     }
 

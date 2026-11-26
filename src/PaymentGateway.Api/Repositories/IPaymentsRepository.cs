@@ -5,5 +5,7 @@ namespace PaymentGateway.Api.Repositories;
 public interface IPaymentsRepository
 {
     void Add(Payment payment);
-    Payment? Get(Guid id);
+    Payment? GetPayment(Guid id);
+    bool TryReservePaymentRequest(string? idempotencyKey, Guid paymentId);
+    Payment? FindPaymentByIdempotencyKey(string idempotencyKey);
 }
