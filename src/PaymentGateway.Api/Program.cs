@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+using PaymentGateway.Api.Http;
 using PaymentGateway.Api.Http.Bank;
 using PaymentGateway.Api.Repositories;
 using PaymentGateway.Api.Services;
@@ -25,6 +29,27 @@ builder.Services.AddHttpClient<IBankHttpService, BankHttpService>(client =>
 })
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
+var bankHealthClient = new HttpClient
+{
+    BaseAddress = new Uri(builder.Configuration["Bank:BaseUrl"]
+        ?? throw new InvalidOperationException("Bank:BaseUrl must be configured.")),
+    Timeout = TimeSpan.FromSeconds(2)
+};
+
+builder.Services.AddHealthChecks()
+    .AddAsyncCheck("bank", async () =>
+    {
+        try
+        {
+            using var response = await bankHealthClient.GetAsync("/");
+            return HealthCheckResult.Healthy();
+        }
+        catch (Exception e)
+        {
+            return HealthCheckResult.Unhealthy(exception: e);
+        }
+    }, tags: ["ready"]);
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -36,8 +61,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseMiddleware<RequestLoggingMiddleware>();
+
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 
 app.Run();

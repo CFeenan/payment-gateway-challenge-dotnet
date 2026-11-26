@@ -35,6 +35,11 @@ public static class PaymentRequestValidator
             errors["amount"] = ["Amount is required in minor currency units."];
         }
 
+        if (request.Amount <= 0)
+        {
+            errors["amount"] = ["Amount cannot be negative"];
+        }
+
         if (!HasValidDigits(request.Cvv, 3, 4))
         {
             errors["cvv"] = ["CVV must contain 3 or 4 digits."];

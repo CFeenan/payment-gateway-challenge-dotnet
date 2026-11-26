@@ -1,6 +1,7 @@
 using System.Net;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using PaymentGateway.Api.Domain;
 using PaymentGateway.Api.Http.Bank;
@@ -19,7 +20,7 @@ public class BankSimulatorTests: IDisposable
   {
       _client = new HttpClient() { BaseAddress = new Uri("http://localhost:8080/") };
       
-      _sut = new BankHttpService(_client);
+      _sut = new BankHttpService(_client, NullLogger<BankHttpService>.Instance);
   }
 
   public void Dispose()

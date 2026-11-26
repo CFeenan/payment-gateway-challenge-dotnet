@@ -8,11 +8,16 @@ public class PaymentService : IPaymentService
 {
     private readonly IBankHttpService _bankHttpService;
     private readonly IPaymentsRepository _paymentsRepository;
+    private readonly ILogger<PaymentService> _logger;
 
-    public PaymentService(IBankHttpService bankHttpService, IPaymentsRepository paymentsRepository)
+    public PaymentService(
+        IBankHttpService bankHttpService,
+        IPaymentsRepository paymentsRepository,
+        ILogger<PaymentService> logger)
     {
         _bankHttpService = bankHttpService;
         _paymentsRepository = paymentsRepository;
+        _logger = logger;
     }
 
     public async Task<Payment> ProcessPaymentAsync(
@@ -30,6 +35,9 @@ public class PaymentService : IPaymentService
 
             if (completedPayment is not null)
             {
+                _logger.LogInformation(
+                    "Idempotency replay. IdempotencyKey={IdempotencyKey} PaymentId={PaymentId} Status={Status}",
+                    idempotencyKey, completedPayment.Id, completedPayment.Status);
                 return completedPayment;
             }
 
@@ -37,7 +45,7 @@ public class PaymentService : IPaymentService
         }
 
         var status = await _bankHttpService.AuthorizeAsync(details, cancellationToken);
-        
+
         var payment = new Payment
         {
             Id = paymentId,
@@ -51,6 +59,10 @@ public class PaymentService : IPaymentService
         };
 
         _paymentsRepository.Add(payment);
+
+        _logger.LogInformation(
+            "Payment processed. PaymentId={PaymentId} Status={Status}", payment.Id, payment.Status);
+
         return payment;
     }
 

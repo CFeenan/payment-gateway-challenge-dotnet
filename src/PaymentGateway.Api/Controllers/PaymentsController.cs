@@ -43,6 +43,7 @@ public class PaymentsController : ControllerBase
         try
         {
             var payment = await _paymentService.ProcessPaymentAsync(details, idempotencyKey, cancellationToken);
+            
             var response = payment.ToPaymentResponse();
             return Ok(response);
         }
