@@ -12,7 +12,9 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddSingleton<IPaymentsRepository, PaymentsRepository>();
+
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+
 builder.Services.AddHttpClient<IBankHttpService, BankHttpService>(client =>
 {
     var baseUrl = builder.Configuration["Bank:BaseUrl"]

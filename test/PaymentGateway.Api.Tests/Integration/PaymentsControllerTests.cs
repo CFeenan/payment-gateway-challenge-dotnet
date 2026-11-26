@@ -12,7 +12,7 @@ using PaymentGateway.Api.Controllers;
 using PaymentGateway.Api.Domain;
 using PaymentGateway.Api.Http.Bank;
 using PaymentGateway.Api.Repositories;
-using PaymentGateway.Api.Tests.TestDoubles;
+using PaymentGateway.Api.Tests.Stubs;
 using Xunit;
 
 namespace PaymentGateway.Api.Tests.Integration;
@@ -29,7 +29,7 @@ public class PaymentsControllerTests
         {
             Id = Guid.NewGuid(),
             Status = PaymentStatus.Authorized,
-            CardNumberLastFour = "0123",
+            FinalFourCardDigits = "0123",
             ExpiryMonth = 4,
             ExpiryYear = 2031,
             Currency = "GBP",
@@ -48,7 +48,7 @@ public class PaymentsControllerTests
         var actual = Assert.IsType<PaymentResponse>(body);
         Assert.Equal(payment.Id, actual.Id);
         Assert.Equal(payment.Status, actual.Status);
-        Assert.Equal(payment.CardNumberLastFour, actual.CardNumberLastFour);
+        Assert.Equal(payment.FinalFourCardDigits, actual.CardNumberLastFour);
         Assert.Equal(payment.ExpiryMonth, actual.ExpiryMonth);
         Assert.Equal(payment.ExpiryYear, actual.ExpiryYear);
         Assert.Equal(payment.Currency, actual.Currency);
@@ -161,9 +161,9 @@ public class PaymentsControllerTests
             });
     }
 
-    private static PostPaymentRequest CreateValidRequest()
+    private static PaymentRequest CreateValidRequest()
     {
-        return new PostPaymentRequest
+        return new PaymentRequest
         {
             CardNumber = "2222405343240123",
             ExpiryMonth = 4,

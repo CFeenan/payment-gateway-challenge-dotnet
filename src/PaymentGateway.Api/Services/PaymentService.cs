@@ -43,7 +43,7 @@ public class PaymentService : IPaymentService
             Id = paymentId,
             IdempotencyKey = idempotencyKey,
             Status = status,
-            CardNumberLastFour = details.CardNumber[^4..],
+            FinalFourCardDigits = details.CardNumber[^4..],
             ExpiryMonth = details.ExpiryMonth,
             ExpiryYear = details.ExpiryYear,
             Currency = details.Currency,

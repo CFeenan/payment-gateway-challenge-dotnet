@@ -113,9 +113,7 @@ public class PaymentRequestValidatorTests
         Assert.Contains("amount", errors.Keys);
     }
 
-    private static PostPaymentRequest CreateValidRequest()
-    {
-        return new PostPaymentRequest
+    private static PaymentRequest CreateValidRequest() => new()
         {
             CardNumber = "2222405343240123",
             ExpiryMonth = 4,
@@ -124,5 +122,4 @@ public class PaymentRequestValidatorTests
             Amount = 100,
             Cvv = "012"
         };
-    }
 }

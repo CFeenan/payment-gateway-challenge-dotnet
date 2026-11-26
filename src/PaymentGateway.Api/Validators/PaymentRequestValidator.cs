@@ -4,40 +4,40 @@ namespace PaymentGateway.Api.Validators;
 
 public static class PaymentRequestValidator
 {
-    private static readonly string[] SupportedCurrencies = { "GBP", "EUR", "USD" };
+    private static readonly string[] SupportedCurrencies = ["GBP", "EUR", "USD"];
 
-    public static Dictionary<string, string[]> Validate(PostPaymentRequest request, DateOnly today)
+    public static Dictionary<string, string[]> Validate(PaymentRequest request, DateOnly today)
     {
         var errors = new Dictionary<string, string[]>();
 
         if (!HasValidDigits(request.CardNumber, 14, 19))
         {
-            errors["cardNumber"] = new[] { "Card number must contain 14 to 19 digits." };
+            errors["cardNumber"] = ["Card number must contain 14 to 19 digits."];
         }
 
-        if (request.ExpiryMonth < 1 || request.ExpiryMonth > 12)
+        if (request.ExpiryMonth is < 1 or > 12)
         {
-            errors["expiryMonth"] = new[] { "Expiry month must be between 1 and 12." };
+            errors["expiryMonth"] = ["Expiry month must be between 1 and 12."];
         }
 
         if (request.ExpiryYear > 9999 || HasExpired(request.ExpiryMonth, request.ExpiryYear, today))
         {
-            errors["expiryYear"] = new[] { "Expiry month and year must be in the future." };
+            errors["expiryYear"] = ["Expiry month and year must be in the future."];
         }
 
         if (!SupportedCurrencies.Contains(request.Currency))
         {
-            errors["currency"] = new[] { $"Currency must be one of {string.Join(", ", SupportedCurrencies)}." };
+            errors["currency"] = [$"Currency must be one of {string.Join(", ", SupportedCurrencies)}."];
         }
 
         if (request.Amount is null)
         {
-            errors["amount"] = new[] { "Amount is required in minor currency units." };
+            errors["amount"] = ["Amount is required in minor currency units."];
         }
 
         if (!HasValidDigits(request.Cvv, 3, 4))
         {
-            errors["cvv"] = new[] { "CVV must contain 3 or 4 digits." };
+            errors["cvv"] = ["CVV must contain 3 or 4 digits."];
         }
 
         return errors;

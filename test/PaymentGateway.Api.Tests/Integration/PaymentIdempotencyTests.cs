@@ -11,7 +11,7 @@ using PaymentGateway.Api.Controllers;
 using PaymentGateway.Api.Controllers.Models;
 using PaymentGateway.Api.Http.Bank;
 using PaymentGateway.Api.Repositories;
-using PaymentGateway.Api.Tests.TestDoubles;
+using PaymentGateway.Api.Tests.Stubs;
 
 using Xunit;
 
@@ -95,7 +95,7 @@ public class PaymentIdempotencyTests: IDisposable
 
     private static string NewPaymentRequest()
     {
-        var payment =  new PostPaymentRequest
+        var payment =  new PaymentRequest
         {
             CardNumber = "2222405343240123",
             ExpiryMonth = 4,

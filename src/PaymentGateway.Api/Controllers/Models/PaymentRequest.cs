@@ -2,7 +2,7 @@
 
 namespace PaymentGateway.Api.Controllers.Models;
 
-public class PostPaymentRequest
+public class PaymentRequest
 {
     public string CardNumber { get; set; } = string.Empty;
     public int ExpiryMonth { get; set; }

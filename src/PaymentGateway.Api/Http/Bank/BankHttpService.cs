@@ -38,16 +38,11 @@ public sealed class BankHttpService : IBankHttpService
                 throw new JsonException("The bank returned an empty payment response.");
             }
 
-            if (bankPayment.Authorized)
-            {
-                return PaymentStatus.Authorized;
-            }
-
-            return PaymentStatus.Declined;
+            return bankPayment.Authorized ? PaymentStatus.Authorized : PaymentStatus.Declined;
         }
         catch (HttpRequestException exception)
         {
-            if (exception.StatusCode is null || exception.StatusCode == HttpStatusCode.ServiceUnavailable)
+            if (exception.StatusCode is null or HttpStatusCode.ServiceUnavailable)
             {
                 throw new BankUnavailableException(exception);
             }

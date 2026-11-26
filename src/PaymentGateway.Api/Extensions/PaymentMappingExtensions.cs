@@ -6,7 +6,7 @@ namespace PaymentGateway.Api.Extensions;
 
 public static class PaymentMappingExtensions
 {
-    public static PaymentDetails ToPaymentDetails(this PostPaymentRequest request)
+    public static PaymentDetails ToPaymentDetails(this PaymentRequest request)
     {
         return new PaymentDetails
         {
@@ -25,7 +25,7 @@ public static class PaymentMappingExtensions
         {
             Id = payment.Id,
             Status = payment.Status,
-            CardNumberLastFour = payment.CardNumberLastFour,
+            CardNumberLastFour = payment.FinalFourCardDigits,
             ExpiryMonth = payment.ExpiryMonth,
             ExpiryYear = payment.ExpiryYear,
             Currency = payment.Currency,

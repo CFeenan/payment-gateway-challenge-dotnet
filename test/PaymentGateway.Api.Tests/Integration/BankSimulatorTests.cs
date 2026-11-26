@@ -67,9 +67,9 @@ public class BankSimulatorTests
         Assert.False(problem.RootElement.TryGetProperty("id", out _));
     }
 
-    private static PostPaymentRequest CreateRequest(string cardNumber)
+    private static PaymentRequest CreateRequest(string cardNumber)
     {
-        return new PostPaymentRequest
+        return new PaymentRequest
         {
             CardNumber = cardNumber,
             ExpiryMonth = 4,
