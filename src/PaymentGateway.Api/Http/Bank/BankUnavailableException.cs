@@ -1,4 +1,4 @@
-namespace PaymentGateway.Api.Application.Exceptions;
+namespace PaymentGateway.Api.Http.Bank;
 
 public sealed class BankUnavailableException : Exception
 {

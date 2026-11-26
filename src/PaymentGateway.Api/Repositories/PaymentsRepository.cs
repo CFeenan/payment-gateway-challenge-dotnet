@@ -1,9 +1,8 @@
 using System.Collections.Concurrent;
 
-using PaymentGateway.Api.Application.Interfaces;
 using PaymentGateway.Api.Domain;
 
-namespace PaymentGateway.Api.Infrastructure.Repositories;
+namespace PaymentGateway.Api.Repositories;
 
 public sealed class PaymentsRepository : IPaymentsRepository
 {

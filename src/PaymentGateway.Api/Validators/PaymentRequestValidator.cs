@@ -1,4 +1,4 @@
-using PaymentGateway.Api.Models.Requests;
+using PaymentGateway.Api.Controllers.Models;
 
 namespace PaymentGateway.Api.Validators;
 

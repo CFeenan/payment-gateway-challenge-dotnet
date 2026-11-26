@@ -1,7 +1,6 @@
-using PaymentGateway.Api.Application.Models;
+using PaymentGateway.Api.Controllers.Models;
 using PaymentGateway.Api.Domain;
-using PaymentGateway.Api.Models.Requests;
-using PaymentGateway.Api.Models.Responses;
+using PaymentGateway.Api.Services;
 
 namespace PaymentGateway.Api.Extensions;
 

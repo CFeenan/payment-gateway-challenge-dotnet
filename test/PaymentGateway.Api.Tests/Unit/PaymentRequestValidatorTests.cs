@@ -1,8 +1,8 @@
-using PaymentGateway.Api.Models.Requests;
+using PaymentGateway.Api.Controllers.Models;
 using PaymentGateway.Api.Validators;
 using Xunit;
 
-namespace PaymentGateway.Api.Tests;
+namespace PaymentGateway.Api.Tests.Unit;
 
 public class PaymentRequestValidatorTests
 {

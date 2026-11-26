@@ -1,4 +1,4 @@
-namespace PaymentGateway.Api.Application.Models;
+namespace PaymentGateway.Api.Services;
 
 public sealed class PaymentDetails
 {

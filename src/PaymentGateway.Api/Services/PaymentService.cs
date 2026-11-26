@@ -1,23 +1,23 @@
-using PaymentGateway.Api.Application.Interfaces;
-using PaymentGateway.Api.Application.Models;
 using PaymentGateway.Api.Domain;
+using PaymentGateway.Api.Http.Bank;
+using PaymentGateway.Api.Repositories;
 
-namespace PaymentGateway.Api.Application.Services;
+namespace PaymentGateway.Api.Services;
 
-public class PaymentService
+public class PaymentService : IPaymentService
 {
-    private readonly IBankService _bankService;
+    private readonly IBankHttpService _bankHttpService;
     private readonly IPaymentsRepository _paymentsRepository;
 
-    public PaymentService(IBankService bankService, IPaymentsRepository paymentsRepository)
+    public PaymentService(IBankHttpService bankHttpService, IPaymentsRepository paymentsRepository)
     {
-        _bankService = bankService;
+        _bankHttpService = bankHttpService;
         _paymentsRepository = paymentsRepository;
     }
 
     public async Task<Payment> ProcessPaymentAsync(PaymentDetails details, CancellationToken cancellationToken)
     {
-        var status = await _bankService.AuthorizeAsync(details, cancellationToken);
+        var status = await _bankHttpService.AuthorizeAsync(details, cancellationToken);
 
         var payment = new Payment
         {

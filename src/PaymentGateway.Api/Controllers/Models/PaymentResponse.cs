@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 using PaymentGateway.Api.Domain;
 
-namespace PaymentGateway.Api.Models.Responses;
+namespace PaymentGateway.Api.Controllers.Models;
 
 public sealed class PaymentResponse
 {

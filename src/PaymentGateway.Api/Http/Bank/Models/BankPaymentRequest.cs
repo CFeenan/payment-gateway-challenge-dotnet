@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace PaymentGateway.Api.Infrastructure.Bank.Models;
+namespace PaymentGateway.Api.Http.Bank.Models;
 
 public sealed class BankPaymentRequest
 {

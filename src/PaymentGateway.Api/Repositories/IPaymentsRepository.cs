@@ -1,6 +1,6 @@
 using PaymentGateway.Api.Domain;
 
-namespace PaymentGateway.Api.Application.Interfaces;
+namespace PaymentGateway.Api.Repositories;
 
 public interface IPaymentsRepository
 {

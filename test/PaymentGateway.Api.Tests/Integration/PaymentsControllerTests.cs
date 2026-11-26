@@ -7,16 +7,15 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
-using PaymentGateway.Api.Application.Interfaces;
+using PaymentGateway.Api.Controllers.Models;
 using PaymentGateway.Api.Controllers;
 using PaymentGateway.Api.Domain;
-using PaymentGateway.Api.Infrastructure.Bank;
-using PaymentGateway.Api.Models.Requests;
-using PaymentGateway.Api.Models.Responses;
+using PaymentGateway.Api.Http.Bank;
+using PaymentGateway.Api.Repositories;
 using PaymentGateway.Api.Tests.TestDoubles;
 using Xunit;
 
-namespace PaymentGateway.Api.Tests;
+namespace PaymentGateway.Api.Tests.Integration;
 
 public class PaymentsControllerTests
 {
@@ -156,7 +155,7 @@ public class PaymentsControllerTests
             {
                 builder.ConfigureTestServices(services =>
                 {
-                    services.AddHttpClient<IBankService, BankHttpService>()
+                    services.AddHttpClient<IBankHttpService, BankHttpService>()
                         .ConfigurePrimaryHttpMessageHandler(() => bank);
                 });
             });

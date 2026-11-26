@@ -5,11 +5,11 @@ using System.Text.Json.Nodes;
 
 using Microsoft.AspNetCore.Mvc.Testing;
 
+using PaymentGateway.Api.Controllers.Models;
 using PaymentGateway.Api.Controllers;
-using PaymentGateway.Api.Models.Requests;
 using Xunit;
 
-namespace PaymentGateway.Api.Tests;
+namespace PaymentGateway.Api.Tests.Integration;
 
 public class BankSimulatorTests
 {

@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 
-using PaymentGateway.Api.Application.Exceptions;
-using PaymentGateway.Api.Application.Services;
+using PaymentGateway.Api.Controllers.Models;
 using PaymentGateway.Api.Extensions;
-using PaymentGateway.Api.Models.Requests;
-using PaymentGateway.Api.Models.Responses;
+using PaymentGateway.Api.Http.Bank;
+using PaymentGateway.Api.Services;
 using PaymentGateway.Api.Validators;
 
 namespace PaymentGateway.Api.Controllers;
@@ -13,9 +12,9 @@ namespace PaymentGateway.Api.Controllers;
 [Route("api/payments")]
 public class PaymentsController : ControllerBase
 {
-    private readonly PaymentService _paymentService;
+    private readonly IPaymentService _paymentService;
 
-    public PaymentsController(PaymentService paymentService)
+    public PaymentsController(IPaymentService paymentService)
     {
         _paymentService = paymentService;
     }

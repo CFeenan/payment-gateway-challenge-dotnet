@@ -1,15 +1,13 @@
 using System.Net;
 using System.Text.Json;
 
-using PaymentGateway.Api.Application.Exceptions;
-using PaymentGateway.Api.Application.Interfaces;
-using PaymentGateway.Api.Application.Models;
 using PaymentGateway.Api.Domain;
-using PaymentGateway.Api.Infrastructure.Bank.Models;
+using PaymentGateway.Api.Http.Bank.Models;
+using PaymentGateway.Api.Services;
 
-namespace PaymentGateway.Api.Infrastructure.Bank;
+namespace PaymentGateway.Api.Http.Bank;
 
-public sealed class BankHttpService : IBankService
+public sealed class BankHttpService : IBankHttpService
 {
     private readonly HttpClient _httpClient;
 
